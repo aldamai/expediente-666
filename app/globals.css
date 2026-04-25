@@ -1,0 +1,194 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #07070a;
+    --ink: #ece6dc;
+    --accent: #dc2626;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: #000;
+  }
+
+  /* Hide scrollbars on deck */
+  .deck-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .deck-scroll {
+    scrollbar-width: none;
+  }
+
+  /* Custom scroll snap */
+  .scroll-snap-y {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+  }
+  .scroll-snap-start {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  kbd {
+    @apply inline-block px-1.5 py-0.5 font-mono text-[10px] bg-white/5 border border-white/20 rounded-sm;
+  }
+}
+
+@layer components {
+  .grain-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.8 0 0 0 0 0.8 0 0 0 0.08 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    opacity: 0.5;
+  }
+
+  .scanline-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    pointer-events: none;
+    opacity: 0.35;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2px,
+      rgba(0, 0, 0, 0.12) 2px,
+      rgba(0, 0, 0, 0.12) 3px
+    );
+  }
+
+  .crt-scan {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(220, 38, 38, 0.08) 48%,
+      rgba(220, 38, 38, 0.2) 50%,
+      rgba(220, 38, 38, 0.08) 52%,
+      transparent 100%
+    );
+    height: 40px;
+  }
+
+  .arrow-down {
+    width: 14px;
+    height: 14px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+
+  /* Paper document style */
+  .paper-doc {
+    background: var(--paper, #f3ead4);
+    color: var(--paper-ink, #12100c);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Redacted text */
+  .redact {
+    background: #000;
+    color: transparent;
+    user-select: none;
+    padding: 0 6px;
+    border-radius: 2px;
+    cursor: help;
+    transition: all 0.3s;
+  }
+  .redact:hover {
+    background: #2a0a0a;
+    color: #6b1f1f;
+  }
+
+  /* Glitch hover */
+  .glitch-hover {
+    position: relative;
+    display: inline-block;
+  }
+  .glitch-hover::before,
+  .glitch-hover::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .glitch-hover:hover::before {
+    opacity: 1;
+    color: #dc2626;
+    transform: translate(-2px, -1px);
+  }
+  .glitch-hover:hover::after {
+    opacity: 1;
+    color: #00ffff;
+    transform: translate(2px, 1px);
+    mix-blend-mode: screen;
+  }
+
+  /* Corner ticks for "industrial" boxes */
+  .ticks::before,
+  .ticks::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 1px solid rgba(220, 38, 38, 0.5);
+  }
+  .ticks::before {
+    top: -1px;
+    left: -1px;
+    border-right: none;
+    border-bottom: none;
+  }
+  .ticks::after {
+    bottom: -1px;
+    right: -1px;
+    border-left: none;
+    border-top: none;
+  }
+
+  /* Marquee */
+  .marquee-track {
+    display: inline-flex;
+    min-width: 200%;
+    animation: marquee 40s linear infinite;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .mask-fade-r {
+    mask-image: linear-gradient(to right, black 60%, transparent);
+  }
+
+  .shadow-accent {
+    box-shadow: 0 0 24px rgba(220, 38, 38, 0.45);
+  }
+}
+
+/* ----- Reveal utility ----- */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(16px);
+}
