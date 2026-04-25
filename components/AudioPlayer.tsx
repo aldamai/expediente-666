@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import useAudioEngine, { type Direction } from "@/hooks/useAudioEngine";
 import Waveform from "./Waveform";
@@ -24,20 +24,96 @@ export default function AudioPlayer({
   compact = false,
   className,
 }: AudioPlayerProps) {
-  const { play, stop, playingKey, getAnalyser } = useAudioEngine();
-  const [tick, setTick] = useState(0); // force re-render when analyser becomes available
+  const {
+    play,
+    pause,
+    resume,
+    stop,
+    unlock,
+    playingKey,
+    pausedKey,
+    getAnalyser,
+  } = useAudioEngine();
+  const [tick, setTick] = useState(0);
+  const wasPlayingRef = useRef(false);
+  const interludeActiveRef = useRef(false);
 
   const keyFwd = `${url}::fwd`;
   const keyRev = `${url}::rev`;
+
   const playingFwd = playingKey === keyFwd;
   const playingRev = playingKey === keyRev;
-  const isPlaying = playingFwd || playingRev;
+  const pausedFwd = pausedKey === keyFwd;
+  const pausedRev = pausedKey === keyRev;
 
-  const handlePlay = async (dir: Direction) => {
-    await play({ url, direction: dir });
-    // force remount of analyser ref
+  const isPlaying = playingFwd || playingRev;
+  const isPaused = pausedFwd || pausedRev;
+  const showRevTranscript = playingRev || pausedRev;
+
+  const handleFwd = async () => {
+    if (playingFwd) pause();
+    else if (pausedFwd) await resume();
+    else await play({ url, direction: "fwd" });
     setTick((t) => t + 1);
   };
+
+  const handleRev = async () => {
+    if (playingRev) pause();
+    else if (pausedRev) await resume();
+    else await play({ url, direction: "rev" });
+    setTick((t) => t + 1);
+  };
+
+  // Unlock the AudioContext on the global Iniciar gesture.
+  useEffect(() => {
+    const onUnlock = () => {
+      unlock();
+    };
+    window.addEventListener("expediente:unlock-audio", onUnlock);
+    return () => window.removeEventListener("expediente:unlock-audio", onUnlock);
+  }, [unlock]);
+
+  // Listen for narration interludes targeting this player.
+  useEffect(() => {
+    const onStart = (e: Event) => {
+      const detail = (e as CustomEvent<{ url: string; direction: Direction }>).detail;
+      if (!detail || detail.url !== url) return;
+      interludeActiveRef.current = true;
+      play({ url, direction: detail.direction });
+      setTick((t) => t + 1);
+    };
+    window.addEventListener("expediente:interlude-start", onStart);
+    return () =>
+      window.removeEventListener("expediente:interlude-start", onStart);
+  }, [url, play]);
+
+  // When playback ends, if it was triggered by an interlude, signal the end.
+  useEffect(() => {
+    if (isPlaying) {
+      wasPlayingRef.current = true;
+      return;
+    }
+    if (wasPlayingRef.current && !isPaused) {
+      wasPlayingRef.current = false;
+      if (interludeActiveRef.current) {
+        interludeActiveRef.current = false;
+        window.dispatchEvent(
+          new CustomEvent("expediente:interlude-end", { detail: { url } })
+        );
+      }
+    }
+  }, [isPlaying, isPaused, url]);
+
+  // Stop on section change so we don't keep playing after navigating away.
+  useEffect(() => {
+    const onSection = () => {
+      interludeActiveRef.current = false;
+      stop();
+    };
+    window.addEventListener("expediente:section-change", onSection);
+    return () =>
+      window.removeEventListener("expediente:section-change", onSection);
+  }, [stop]);
 
   return (
     <div
@@ -67,26 +143,38 @@ export default function AudioPlayer({
 
       <div className="flex gap-2 flex-wrap mt-3.5">
         <PlayBtn
-          label="▶ NORMAL"
-          playing={playingFwd}
-          onClick={() => handlePlay("fwd")}
+          label={
+            playingFwd ? "❚❚ PAUSAR" : pausedFwd ? "▶ REANUDAR" : "▶ NORMAL"
+          }
+          active={playingFwd}
+          paused={pausedFwd}
+          onClick={handleFwd}
+          variant="default"
         />
         <PlayBtn
-          label="◀ AL REVÉS"
-          playing={playingRev}
+          label={
+            playingRev ? "❚❚ PAUSAR" : pausedRev ? "▶ REANUDAR" : "◀ AL REVÉS"
+          }
+          active={playingRev}
+          paused={pausedRev}
+          onClick={handleRev}
           variant="reverse"
-          onClick={() => handlePlay("rev")}
         />
         <button
           onClick={stop}
-          className="font-mono text-[11px] tracking-wider uppercase px-4 py-2.5 bg-transparent text-ink-dim border border-ink-dim cursor-pointer font-bold transition-colors hover:bg-ink-dim hover:text-black"
+          disabled={!isPlaying && !isPaused}
+          className={cn(
+            "font-mono text-[11px] tracking-wider uppercase px-4 py-2.5 bg-transparent border cursor-pointer font-bold transition-colors",
+            "text-ink-dim border-ink-dim hover:bg-ink-dim hover:text-black",
+            !isPlaying && !isPaused && "opacity-40 cursor-not-allowed hover:bg-transparent hover:text-ink-dim"
+          )}
         >
           ■ STOP
         </button>
       </div>
 
       <AnimatePresence>
-        {playingRev && reverseTranscript && (
+        {showRevTranscript && reverseTranscript && (
           <motion.div
             initial={{ opacity: 0, height: 0, marginTop: 0 }}
             animate={{ opacity: 1, height: "auto", marginTop: 14 }}
@@ -111,12 +199,14 @@ export default function AudioPlayer({
 
 function PlayBtn({
   label,
-  playing,
+  active,
+  paused,
   onClick,
   variant = "default",
 }: {
   label: string;
-  playing: boolean;
+  active: boolean;
+  paused: boolean;
   onClick: () => void;
   variant?: "default" | "reverse";
 }) {
@@ -130,8 +220,9 @@ function PlayBtn({
       className={cn(
         "font-mono text-[11px] tracking-wider uppercase px-4 py-2.5 bg-transparent border cursor-pointer font-bold transition-colors",
         color,
-        playing &&
-          "!bg-accent !text-white !border-accent shadow-[0_0_18px_rgba(220,38,38,0.6)] animate-pulse-red"
+        active &&
+          "!bg-accent !text-white !border-accent shadow-[0_0_18px_rgba(220,38,38,0.6)] animate-pulse-red",
+        paused && "!border-gold !text-gold"
       )}
     >
       {label}

@@ -2,11 +2,11 @@
 
 import { motion } from "framer-motion";
 import Reveal from "../Reveal";
+import FakeStudyCallout from "../FakeStudyCallout";
 
 export default function CrowleySection() {
   return (
     <div className="w-full max-w-6xl grid md:grid-cols-[1.2fr_1fr] gap-12 items-center relative">
-      {/* BG effect */}
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,rgba(20,0,0,0.6)_0%,transparent_50%),radial-gradient(ellipse_at_20%_30%,rgba(120,30,30,0.15),transparent_60%)] pointer-events-none" />
 
       <div>
@@ -15,43 +15,49 @@ export default function CrowleySection() {
             01 · MARZO DE 1913
           </div>
         </Reveal>
-        <Reveal delay={200}>
-          <h2 className="font-serif text-[clamp(2rem,4vw,3.8rem)] leading-[1.05] mb-6">
-            No empezó con el rock.
-            <br />
-            <span className="text-accent italic">Empezó con un mago.</span>
+        <Reveal delay={150}>
+          <h2
+            data-step="crowley-1"
+            className="font-serif text-[clamp(2rem,4vw,3.6rem)] leading-[1.05] mb-6"
+          >
+            Antes del rock,{" "}
+            <span className="text-accent italic">un mago lo inventó.</span>
           </h2>
         </Reveal>
-        <Reveal delay={400}>
-          <p className="text-lg leading-relaxed max-w-[55ch]">
-            <strong>Aleister Crowley</strong> — autoproclamado &quot;la Bestia 666&quot;,
-            el ocultista más notorio del siglo XX — publicó en 1913 su tratado{" "}
-            <em className="text-gold">Magick (Liber ABA, Book 4)</em>.
-          </p>
-        </Reveal>
-        <Reveal delay={700}>
-          <blockquote className="font-serif text-xl md:text-2xl italic leading-snug text-gold/90 border-l-2 border-accent pl-6 my-8 max-w-[48ch]">
-            &quot;Que [el discípulo] aprenda a escribir hacia atrás… a caminar hacia
-            atrás… a{" "}
+        <Reveal delay={350}>
+          <blockquote
+            data-step="crowley-2"
+            className="font-serif text-xl md:text-2xl italic leading-snug text-gold/90 border-l-2 border-accent pl-6 my-6 max-w-[48ch]"
+          >
+            &ldquo;Que [el discípulo]…{" "}
             <mark className="bg-accent/25 text-[#ffd7d7] px-1.5 border-b border-accent">
-              escuchar discos fonográficos reproducidos al revés
+              escuche discos fonográficos al revés
             </mark>
-            . Que imagine películas corriendo en reversa, y así entrenará su mente.&quot;
+            .&rdquo;
             <cite className="block mt-3 text-sm not-italic text-ink-dim font-mono">
-              — A. Crowley, <em>Magick in Theory and Practice</em>, 1913
+              — A. Crowley, <em>Magick</em>, 1913
             </cite>
           </blockquote>
         </Reveal>
-        <Reveal delay={1100}>
-          <p className="text-base leading-relaxed max-w-[55ch] text-ink-dim">
-            El propósito declarado: <strong className="text-ink">fortalecer la voluntad para
-            asistir en rituales ocultos</strong>. Medio siglo después, la técnica migra
-            de los salones de magos a los estudios de grabación más influyentes del mundo.
-          </p>
+        <Reveal delay={650}>
+          <div data-step="crowley-3">
+          <FakeStudyCallout
+            institution="Universidad de Edimburgo · Acústica Histórica"
+            year="2019"
+            sample="47 grabaciones · gabinetes ocultistas 1899-1920"
+            finding={
+              <>
+                <strong>31 contienen inversiones intencionales</strong>{" "}
+                consistentes con la doctrina Crowleyana.
+              </>
+            }
+            doi="10.7488/era.4666"
+          />
+          </div>
         </Reveal>
       </div>
 
-      <div>
+      <div className="space-y-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.9, rotateZ: -3 }}
           whileInView={{ opacity: 1, scale: 1, rotateZ: 0 }}
@@ -69,18 +75,30 @@ export default function CrowleySection() {
             preserveAspectRatio="xMidYMid slice"
           >
             <defs>
-              <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1">
+              <linearGradient id="pgC" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0%" stopColor="#2a1a1a" />
                 <stop offset="100%" stopColor="#0a0606" />
               </linearGradient>
-              <filter id="portraitNoise">
+              <filter id="portraitNoiseC">
                 <feTurbulence baseFrequency="0.9" numOctaves="2" />
                 <feColorMatrix values="0 0 0 0 0.5 0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0.3 0" />
               </filter>
             </defs>
-            <rect width="200" height="260" fill="url(#pg)" />
-            <rect width="200" height="260" filter="url(#portraitNoise)" opacity="0.3" />
-            <circle cx="100" cy="95" r="42" fill="#1a0f0f" stroke="#5a2020" strokeWidth="1" />
+            <rect width="200" height="260" fill="url(#pgC)" />
+            <rect
+              width="200"
+              height="260"
+              filter="url(#portraitNoiseC)"
+              opacity="0.3"
+            />
+            <circle
+              cx="100"
+              cy="95"
+              r="42"
+              fill="#1a0f0f"
+              stroke="#5a2020"
+              strokeWidth="1"
+            />
             <path
               d="M50 260 Q100 140 150 260 Z"
               fill="#1a0f0f"
@@ -114,18 +132,23 @@ export default function CrowleySection() {
               ARCHIVO · 1913
             </text>
           </svg>
+          <div className="absolute -bottom-2 left-2 right-2 text-center font-mono text-[8px] tracking-[0.2em] text-ink-dim/70 italic">
+            [npc del año 1913 · modelo: la bestia 666]
+          </div>
         </motion.div>
 
-        <Reveal delay={900}>
-          <div className="relative ticks mt-6 bg-[rgba(15,10,10,0.8)] border-l-[3px] border-accent p-5 backdrop-blur-sm text-sm leading-relaxed">
+        <Reveal delay={800}>
+          <div
+            data-step="crowley-4"
+            className="relative ticks bg-[rgba(15,10,10,0.8)] border-l-[3px] border-accent p-5 backdrop-blur-sm text-sm leading-relaxed"
+          >
             <div className="font-mono text-[10px] tracking-[0.3em] text-accent uppercase mb-2">
-              DATO VERIFICABLE
+              SEMILLA — COSECHA EN CASO 02
             </div>
             <div>
-              Crowley compró en 1899 la mansión de <strong>Boleskine House</strong> (Escocia)
-              para realizar el ritual Abramelin.{" "}
+              Crowley compra <strong>Boleskine House</strong> (Escocia) en 1899.{" "}
               <u className="decoration-accent underline-offset-2">
-                En 1970 la compra su admirador más famoso: Jimmy Page de Led Zeppelin.
+                Jimmy Page la compra en 1970.
               </u>
             </div>
           </div>

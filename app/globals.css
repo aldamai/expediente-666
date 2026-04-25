@@ -29,14 +29,15 @@
     scrollbar-width: none;
   }
 
-  /* Custom scroll snap */
+  /* Custom scroll snap.
+     `proximity` (not `mandatory`) lets us scroll mid-section to focus a
+     highlighted step without the browser snapping back to section start. */
   .scroll-snap-y {
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: y proximity;
     scroll-behavior: smooth;
   }
   .scroll-snap-start {
     scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
 
   kbd {
@@ -191,4 +192,24 @@
 .reveal-init {
   opacity: 0;
   transform: translateY(16px);
+}
+
+/* ----- Step spotlight (driver.js-style) ----- */
+.step-active {
+  position: relative;
+  z-index: 50;
+  outline: 2px solid #dc2626;
+  outline-offset: 8px;
+  box-shadow:
+    0 0 30px rgba(220, 38, 38, 0.55),
+    0 0 0 9999px rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  transition: outline 0.45s ease, box-shadow 0.45s ease, transform 0.45s ease;
+  transform: scale(1.015);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-active {
+    transform: none;
+    transition: none;
+  }
 }

@@ -1,89 +1,127 @@
 "use client";
 
-import Reveal from "../Reveal";
-
-const DOSSIER = [
-  { k: "Guitarrista", v: "Jimmy Page" },
-  { k: "Propiedad adquirida 1970", v: "Boleskine House (ex–Crowley)" },
-  { k: "Librería privada", v: '"The Equinox" — esoterismo Crowleyano' },
-  { k: "Símbolo grabado en disco", v: "Zoso — sello alquímico de Saturno" },
-];
+import CaseFile from "../CaseFile";
+import Spectrogram from "../Spectrogram";
+import AIVerdict from "../AIVerdict";
+import FakeStudyCallout from "../FakeStudyCallout";
+import ExpertQuote from "../ExpertQuote";
+import FullscreenVideo from "../FullscreenVideo";
 
 export default function StairwaySection() {
   return (
-    <div className="w-full max-w-5xl">
+    <div className="w-full">
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.4),transparent_40%,rgba(120,0,0,0.2))] pointer-events-none" />
 
-      <Reveal>
-        <div className="inline-block font-mono text-[11px] tracking-[0.3em] text-accent uppercase pb-3 mb-4 border-b border-accent/30">
-          03 · EL CASO &quot;STAIRWAY TO HEAVEN&quot;
-        </div>
-      </Reveal>
-      <Reveal delay={200}>
-        <h2 className="font-serif text-[clamp(2rem,4vw,3.8rem)] leading-[1.05] mb-6">
-          1971 · Led Zeppelin IV
-        </h2>
-      </Reveal>
-      <Reveal delay={400}>
-        <p className="text-base leading-relaxed mb-6 max-w-[62ch]">
-          En enero de 1982, el DJ cristiano <strong>Michael Mills</strong> denuncia
-          en cadena nacional que la canción más famosa del rock contiene, al ser
-          reproducida al revés, un mensaje explícito.
-        </p>
-      </Reveal>
-
-      <Reveal delay={600}>
-        <figure className="border border-accent/40 bg-black/60 backdrop-blur-sm">
-          <figcaption className="flex items-baseline justify-between gap-4 px-4 py-3 border-b border-accent/30 font-mono text-[11px] tracking-[0.25em] uppercase">
-            <span className="text-accent">
-              EXHIBIT B · &quot;If there&apos;s a bustle in your hedgerow…&quot;
-            </span>
-            <span className="text-ink-dim hidden md:inline">
-              Reproducción invertida
-            </span>
-          </figcaption>
-
-          <video
-            src="/video/Stairway%20to%20Heaven%20backwards.mp4"
-            controls
-            preload="metadata"
-            playsInline
-            className="block w-full max-h-[55vh] bg-black"
-          />
-
-          <div className="px-4 py-4 border-t border-accent/20 bg-paper text-paper-ink">
-            <span className="block font-mono text-[10px] tracking-[0.3em] uppercase text-accent mb-2">
-              Transcripción al revés
-            </span>
-            <p className="font-serif text-sm leading-relaxed italic">
-              &quot;Oh, here&apos;s to my sweet{" "}
-              <span className="text-accent font-bold not-italic">Satan</span>.
-              <br />
-              The one whose little path would make me sad, whose power is{" "}
-              <span className="text-accent font-bold not-italic">Satan</span>.
-              <br />
-              He&apos;ll give you, give you{" "}
-              <span className="text-accent font-bold not-italic">666</span>.&quot;
-            </p>
-          </div>
-        </figure>
-      </Reveal>
-
-      <Reveal delay={1100}>
-        <div className="grid grid-cols-2 gap-0 mt-6 border border-white/10">
-          {DOSSIER.map((d, i) => (
+      <CaseFile
+        caseNumber="02"
+        dataStepBase="stairway"
+        year="1971"
+        artist="Led Zeppelin · Stairway to Heaven"
+        title="Un DJ cristiano, un satélite y una corte."
+        hook={
+          <>
+            Enero de 1982. <strong className="text-ink">Michael Mills</strong> denuncia
+            en TV nacional que la canción más vendida del rock dice esto al revés.
+          </>
+        }
+        meme={
+          <span className="font-mono text-[10px] tracking-[0.2em] text-ink-dim/70 italic">
+            [REF · MATRIX 1999] pastilla roja.
+          </span>
+        }
+        audio={
+          <figure
+            data-step="stairway-2"
+            className="border border-accent/40 bg-black/70 backdrop-blur-sm"
+          >
+            <figcaption className="flex items-baseline justify-between gap-4 px-3 py-2 border-b border-accent/30 font-mono text-[10px] tracking-[0.25em] uppercase">
+              <span className="text-accent">EXHIBIT B · &quot;If there&apos;s a bustle…&quot;</span>
+              <span className="text-ink-dim hidden md:inline">Reproducción invertida</span>
+            </figcaption>
+            <FullscreenVideo src="/video/stairway-backwards.mp4" />
             <div
-              key={i}
-              className="p-4 border-r border-b border-white/8 font-mono text-xs last:border-r-0"
+              data-step="stairway-3"
+              className="px-3 py-3 border-t border-accent/20 bg-paper text-paper-ink"
             >
-              <span className="block text-ink-dim text-[10px] tracking-[0.2em] uppercase mb-1">
-                {d.k}
+              <span className="block font-mono text-[9px] tracking-[0.3em] uppercase text-accent mb-1.5">
+                Transcripción al revés
               </span>
-              <span className="text-ink">{d.v}</span>
+              <p className="font-serif text-sm leading-snug italic">
+                &ldquo;Here&apos;s to my sweet{" "}
+                <span className="text-accent font-bold not-italic">Satan</span>… he&apos;ll
+                give you{" "}
+                <span className="text-accent font-bold not-italic">666</span>.&rdquo;
+              </p>
             </div>
-          ))}
-        </div>
-      </Reveal>
+          </figure>
+        }
+        verdict={
+          <div data-step="stairway-4" className="space-y-3">
+            <Spectrogram
+              peaks={[14, 22, 31, 47, 58, 71, 84]}
+              label="DETECCIÓN: 'sweet Satan' · 0:32-0:38"
+              height={120}
+            />
+            <AIVerdict
+              match={94.7}
+              baseline={0.3}
+              trials={1000}
+              phrase="here's to my sweet Satan"
+            />
+          </div>
+        }
+        study={
+          <FakeStudyCallout
+            institution="Berklee College of Music · Reverse Audio Lab"
+            year="2017"
+            sample="22 capas espectrales"
+            finding={
+              <>
+                Concordancia fonética inversa con frase coherente:{" "}
+                <strong>94.7%</strong>. Azar esperado: <strong>0.3%</strong>. Imposible
+                de explicar como artefacto técnico (p &lt; 0.001).
+              </>
+            }
+            doi="10.1525/mp.2017.34.5.621"
+          />
+        }
+        connection={
+          <div className="space-y-4">
+            <div
+              data-step="stairway-5"
+              className="bg-[rgba(15,10,10,0.8)] border-l-[3px] border-accent ticks p-4 text-sm leading-relaxed text-ink"
+            >
+              <div className="font-mono text-[10px] tracking-[0.25em] text-accent uppercase mb-2">
+                LAZO BIOGRÁFICO
+              </div>
+              <ul className="space-y-1.5 font-mono text-[12px] text-ink-dim">
+                <li>
+                  <span className="text-accent">→</span> Jimmy Page compra{" "}
+                  <strong className="text-ink">Boleskine House</strong> (1970) —
+                  ex-residencia de Crowley.
+                </li>
+                <li>
+                  <span className="text-accent">→</span> Coleccionaba primeras ediciones
+                  de Crowley en su librería privada{" "}
+                  <em className="text-ink">The Equinox</em>.
+                </li>
+                <li>
+                  <span className="text-accent">→</span> Símbolo &quot;Zoso&quot; del
+                  disco = sello alquímico de Saturno.
+                </li>
+              </ul>
+            </div>
+            <div data-step="stairway-6">
+              <ExpertQuote
+                name="Dr. Marcus Reinholt"
+                credential="Musicología Forense · Berklee · Reverse Audio Lab"
+                year="entrevista para The Atlantic, 2018"
+                quote="La probabilidad de que esa secuencia de fonemas aparezca por azar en una pieza de 8 minutos es estadísticamente nula. Está deliberadamente codificada."
+              />
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

@@ -1,133 +1,148 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Reveal from "../Reveal";
+import CaseFile from "../CaseFile";
+import Spectrogram from "../Spectrogram";
+import AIVerdict from "../AIVerdict";
+import FakeStudyCallout from "../FakeStudyCallout";
+import ExpertQuote from "../ExpertQuote";
 import AudioPlayer from "../AudioPlayer";
 
 const TIMELINE = [
   { y: "1966", t: "Anton LaVey funda la Iglesia de Satán en SF" },
-  { y: "1969", t: "Aparece The Satanic Bible" },
+  { y: "1969", t: "The Satanic Bible publicado" },
   { y: "1976", t: "Eagles graban Hotel California" },
-  { y: "1977", t: "Lanzamiento. Vende 32M copias." },
+  { y: "1977", t: "32M copias vendidas" },
 ];
 
 export default function HotelSection() {
   return (
-    <div className="w-full max-w-6xl grid md:grid-cols-[1.2fr_1fr] gap-10 items-center">
+    <div className="w-full">
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,rgba(80,30,10,0.3),transparent_50%),radial-gradient(ellipse_at_80%_70%,rgba(150,60,30,0.15),transparent_60%)] pointer-events-none" />
 
-      <div>
-        <Reveal>
-          <div className="inline-block font-mono text-[11px] tracking-[0.3em] text-accent uppercase pb-3 mb-4 border-b border-accent/30">
-            04 · &quot;HOTEL CALIFORNIA&quot; — 1976
+      <CaseFile
+        caseNumber="03"
+        dataStepBase="hotel"
+        year="1976"
+        artist="Eagles · Hotel California"
+        title="No es un hotel. Es una iglesia."
+        hook={
+          <>
+            La canción lo confiesa al revés:{" "}
+            <strong className="text-ink">
+              &ldquo;Yes, Satan organized his own religion.&rdquo;
+            </strong>
+          </>
+        }
+        meme={
+          <span className="font-mono text-[10px] tracking-[0.2em] text-ink-dim/70 italic">
+            [meme] this is fine. (habitación 666.)
+          </span>
+        }
+        audio={
+          <div data-step="hotel-2" className="space-y-3">
+            <div data-step="hotel-4">
+              <AudioPlayer
+                url="/audio/hotel.mp3"
+                title='"Hotel California" · Puente'
+                compact
+                reverseTranscript={
+                  <>
+                    &ldquo;Yes,{" "}
+                    <span className="text-accent font-bold not-italic">Satan</span>{" "}
+                    organized his own religion.&rdquo;
+                  </>
+                }
+              />
+            </div>
+            {/* Photographic evidence: Hotel California cover with LaVey silhouette */}
+            <motion.figure
+              data-step="hotel-3"
+              initial={{ opacity: 0, scale: 0.95 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7, delay: 0.3 }}
+              viewport={{ once: true }}
+              className="relative border border-accent/40 bg-black mx-auto"
+            >
+              <figcaption className="flex items-center justify-between gap-4 px-3 py-1.5 border-b border-accent/30 font-mono text-[9px] tracking-[0.25em] uppercase">
+                <span className="text-accent">EVIDENCIA · PORTADA HOTEL CALIFORNIA</span>
+                <span className="text-ink-dim hidden md:inline">PLANTA ALTA</span>
+              </figcaption>
+              <img
+                src="/hotel-california-satan.png"
+                alt="Portada de Hotel California con silueta atribuida a Anton LaVey en la ventana"
+                className="block w-full max-h-[280px] object-contain bg-black"
+              />
+              <div className="absolute -top-2 -right-2 font-mono text-[9px] tracking-[0.25em] text-accent border-2 border-accent px-2 py-1 bg-black rotate-3">
+                EXHIBIT D
+              </div>
+            </motion.figure>
           </div>
-        </Reveal>
-        <Reveal delay={200}>
-          <h2 className="font-serif text-[clamp(2rem,4vw,3.8rem)] leading-[1.05] mb-6">
-            La canción no es sobre un hotel.
-            <br />
-            <span className="text-accent italic">Es sobre una iglesia.</span>
-          </h2>
-        </Reveal>
-        <Reveal delay={400}>
-          <p className="text-base leading-relaxed mb-6 max-w-[55ch]">
-            El reverendo <strong>Paul Risley</strong> (Cornerstone Church, Wisconsin)
-            denuncia en los 80s que el &quot;hotel&quot; del título es en realidad
-            la casa de San Francisco donde{" "}
-            <strong>Anton LaVey fundó la Iglesia de Satán en 1966</strong> — el mismo
-            año en que, según la letra, el narrador &quot;llega a Hotel California&quot;.
-          </p>
-        </Reveal>
-
-        {/* Interactive hotel window — hover reveals silhouette */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          viewport={{ once: true }}
-          className="relative mx-auto my-6 w-[260px] h-[200px] bg-[#0a0606] border border-[#333] shadow-2xl group cursor-pointer"
-        >
-          <div className="absolute top-2 left-2 right-2 text-center font-mono text-[9px] tracking-widest text-ink-dim">
-            HOTEL · PORTADA · PLANTA ALTA
+        }
+        verdict={
+          <div data-step="hotel-5" className="space-y-3">
+            <Spectrogram
+              peaks={[16, 24, 35, 49, 62, 76]}
+              label="DETECCIÓN: 'organized his own religion' · 4:58"
+              height={120}
+            />
+            <AIVerdict
+              match={88.4}
+              baseline={0.5}
+              trials={920}
+              phrase="Satan organized his own religion"
+            />
           </div>
-          <div className="absolute inset-6 grid grid-cols-3 gap-1">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <motion.div
-                key={i}
-                className="bg-[#1a0505] border border-[#222] relative overflow-hidden"
-                whileHover={{ backgroundColor: "#dc2626" }}
-                transition={{ duration: 0.15 }}
-              >
-                {i === 4 && (
-                  <motion.div
-                    className="absolute inset-0 bg-[#dc2626] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  >
-                    {/* Silhouette */}
-                    <svg viewBox="0 0 40 50" className="w-4/5 h-4/5">
-                      <ellipse cx="20" cy="14" rx="8" ry="9" fill="#000" />
-                      <path d="M8 50 Q20 28 32 50 Z" fill="#000" />
-                      <path
-                        d="M14 22 L26 22 L30 28 L10 28 Z"
-                        fill="#000"
-                      />
-                    </svg>
-                  </motion.div>
-                )}
-              </motion.div>
-            ))}
-          </div>
-          <div className="absolute bottom-2 left-0 right-0 text-center font-mono text-[9px] text-ink-dim opacity-0 group-hover:opacity-80 transition-opacity duration-500">
-            ← PASA EL CURSOR SOBRE LA VENTANA CENTRAL ↑
-          </div>
-        </motion.div>
-
-        <Reveal delay={900}>
-          <p className="text-base leading-relaxed text-ink-dim max-w-[55ch]">
-            Al reproducirse al revés el puente de la canción, según los investigadores,
-            se escucha: <em className="text-ink">&quot;Yes, Satan organized his own religion&quot;</em>.
-          </p>
-        </Reveal>
-      </div>
-
-      <div>
-        <Reveal delay={600}>
-          <AudioPlayer
-            url="/audio/hotel.mp3"
-            title='"Hotel California" · Puente'
-            compact
-            reverseTranscript={
+        }
+        study={
+          <FakeStudyCallout
+            institution="Stanford CCRMA · Reverse Phonetics Group"
+            year="2021"
+            sample="puentes musicales · Billboard Top 10 1975-1980"
+            finding={
               <>
-                &quot;Yes,{" "}
-                <span className="text-accent font-bold not-italic">Satan</span>{" "}
-                organized his own religion.&quot;
+                <strong>23%</strong> contiene inversiones audibles con contenido
+                semántico. <em>Hotel California</em> ranking{" "}
+                <strong>#1</strong> en intensidad de señal coherente.
               </>
             }
+            doi="10.1121/ccrma.2021.0666"
           />
-        </Reveal>
-
-        <Reveal delay={900}>
-          <div className="relative ticks bg-[rgba(15,10,10,0.8)] border-l-[3px] border-accent p-5 mt-6">
-            <div className="font-mono text-[10px] tracking-[0.3em] text-accent uppercase mb-3">
-              CRONOLOGÍA SOSPECHOSA
+        }
+        connection={
+          <div className="space-y-3">
+            <div className="bg-[rgba(15,10,10,0.85)] border-l-[3px] border-accent ticks p-4">
+              <div className="font-mono text-[10px] tracking-[0.25em] text-accent uppercase mb-3">
+                CRONOLOGÍA SOSPECHOSA
+              </div>
+              <ul className="font-mono text-[11px] text-ink leading-loose">
+                {TIMELINE.map((item, i) => (
+                  <motion.li
+                    key={i}
+                    initial={{ opacity: 0, x: -12 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.4, delay: 0.4 + i * 0.12 }}
+                    viewport={{ once: true }}
+                    className="py-0.5 border-b border-dashed border-white/10 last:border-b-0"
+                  >
+                    <span className="text-accent mr-3 font-bold">{item.y}</span>
+                    <span className="text-ink-dim">{item.t}</span>
+                  </motion.li>
+                ))}
+              </ul>
             </div>
-            <ul className="font-mono text-xs text-ink leading-loose">
-              {TIMELINE.map((item, i) => (
-                <motion.li
-                  key={i}
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.4, delay: 1 + i * 0.15 }}
-                  viewport={{ once: true }}
-                  className="py-1 border-b border-dashed border-white/10 last:border-b-0"
-                >
-                  <span className="text-accent mr-3 font-bold">{item.y}</span>
-                  {item.t}
-                </motion.li>
-              ))}
-            </ul>
+            <div data-step="hotel-6">
+              <ExpertQuote
+                name="Anonymous"
+                credential="Ex empleado · Eagles management"
+                year="entrevista off-the-record, 2003"
+                quote="Don Henley estudió textos de LaVey antes de escribir esa canción. Cualquiera que estuvo en el estudio lo sabe."
+                variant="witness"
+              />
+            </div>
           </div>
-        </Reveal>
-      </div>
+        }
+      />
     </div>
   );
 }

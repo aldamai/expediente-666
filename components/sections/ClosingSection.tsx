@@ -1,79 +1,258 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import NeuralizerFlash from "../NeuralizerFlash";
+import { useDeck } from "@/lib/deckContext";
+
+type Phase =
+  | "intro"
+  | "subline"
+  | "countdown"
+  | "video"
+  | "flash"
+  | "alien"
+  | "post";
 
 export default function ClosingSection() {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const alienRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<Phase>("intro");
+  const timersRef = useRef<NodeJS.Timeout[]>([]);
+  const { currentSectionId } = useDeck();
+  const isActive = currentSectionId === "closing";
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current = [];
+  }, []);
+
+  const runSequence = useCallback(() => {
+    clearTimers();
+    setPhase("intro");
+    timersRef.current.push(
+      setTimeout(() => setPhase("subline"), 500),
+      setTimeout(() => setPhase("countdown"), 4000),
+      setTimeout(() => setPhase("video"), 7000)
+    );
+  }, [clearTimers]);
+
+  // Run the sequence when this section becomes the active one. Reset when we
+  // leave so re-entering replays it cleanly.
+  useEffect(() => {
+    if (isActive) {
+      runSequence();
+    } else {
+      clearTimers();
+      setPhase("intro");
+      // Pause + reset embedded videos
+      [videoRef.current, alienRef.current].forEach((v) => {
+        if (v) {
+          v.pause();
+          v.currentTime = 0;
+        }
+      });
+    }
+    return () => clearTimers();
+  }, [isActive, runSequence, clearTimers]);
+
+  // Re-trigger on Space when this section is active
+  useEffect(() => {
+    if (!isActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        runSequence();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isActive, runSequence]);
+
+  // Play video at the right moment + schedule flash near peak
+  useEffect(() => {
+    if (phase !== "video") return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    // Flash at video flash peak (~2.5s in)
+    const t1 = setTimeout(() => setPhase("flash"), 2500);
+    timersRef.current.push(t1);
+  }, [phase]);
+
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center text-center bg-[radial-gradient(ellipse_at_center,#1a0808_0%,#000_70%)]">
-      {/* Pulsing center glow */}
+    <div
+      ref={sectionRef}
+      className="absolute inset-0 flex flex-col items-center justify-center text-center bg-[radial-gradient(ellipse_at_center,#1a0808_0%,#000_70%)] overflow-hidden"
+    >
       <motion.div
         className="absolute w-[600px] h-[600px] rounded-full bg-accent/10 blur-3xl pointer-events-none"
         animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.6, 0.3] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      <div className="relative z-10 max-w-4xl px-4">
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1 }}
-          viewport={{ once: true }}
-          className="font-serif font-bold text-[clamp(3rem,7vw,7rem)] leading-[1.05] mb-6"
-        >
-          Ahora que <span className="text-accent italic">lo sabes</span>…
-        </motion.h2>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          viewport={{ once: true }}
-          className="font-serif text-[clamp(1.5rem,3vw,2.4rem)] leading-normal my-6 max-w-[40ch] mx-auto text-[#ddd4be]"
-        >
-          la próxima vez que pongas tu playlist favorita en Spotify,
-        </motion.p>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
-          viewport={{ once: true }}
-          className="font-serif text-[clamp(1.5rem,3vw,2.4rem)] leading-normal my-6 max-w-[40ch] mx-auto text-[#ddd4be]"
-        >
-          la próxima vez que un algoritmo te{" "}
-          <em className="text-gold not-italic">recomiende</em> una canción,
-        </motion.p>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 1.2, delay: 1.5 }}
-          viewport={{ once: true }}
-          className="font-serif italic font-semibold text-[clamp(1.6rem,3.2vw,2.8rem)] leading-normal my-8 max-w-[40ch] mx-auto text-accent"
-        >
-          ¿realmente sabes qué estás escuchando?
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 2.5 }}
-          viewport={{ once: true }}
-          className="mt-20 font-mono text-xs tracking-[0.35em] text-ink-dim"
-        >
-          <div>— FIN DE LA TRANSMISIÓN —</div>
-          <div className="mt-2 text-[10px] opacity-60">
-            EXPEDIENTE 666 · ARCHIVOS INDEPENDIENTES
-          </div>
+      <AnimatePresence mode="wait">
+        {(phase === "intro" || phase === "subline" || phase === "countdown") && (
           <motion.div
-            initial={{ width: 0 }}
-            whileInView={{ width: "60%" }}
-            transition={{ duration: 1.2, delay: 3 }}
-            viewport={{ once: true }}
-            className="h-[1px] bg-accent mx-auto mt-6"
-          />
-        </motion.div>
-      </div>
+            key="pre"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="relative z-10 max-w-4xl px-4"
+          >
+            <motion.h2
+              data-step="closing-1"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1 }}
+              className="font-serif font-bold text-[clamp(3rem,7vw,7rem)] leading-[1.05] mb-6"
+            >
+              Ahora que <span className="text-accent italic">lo sabes</span>…
+            </motion.h2>
+
+            {(phase === "subline" || phase === "countdown") && (
+              <>
+                <motion.p
+                  data-step="closing-2"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8 }}
+                  className="font-serif italic text-[clamp(1.4rem,2.6vw,2rem)] leading-snug max-w-[42ch] mx-auto text-[#ddd4be] mt-6"
+                >
+                  Lo bueno: en 5 segundos, no te vas a acordar de nada.
+                </motion.p>
+                <motion.p
+                  data-step="closing-3"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.6 }}
+                  className="font-mono text-[12px] tracking-[0.2em] uppercase text-ink-dim mt-6"
+                >
+                  Spotify · Apple Music · TikTok — solo que ahora a escala.
+                </motion.p>
+              </>
+            )}
+          </motion.div>
+        )}
+
+        {phase === "video" && (
+          <motion.div
+            key="video"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="absolute inset-0 z-40 bg-black flex items-center justify-center"
+          >
+            <video
+              ref={videoRef}
+              src="/video/mib-neuralyzer.mp4"
+              autoPlay
+              playsInline
+              className="w-full h-full object-cover"
+              onEnded={() => setPhase("alien")}
+            />
+          </motion.div>
+        )}
+
+        {phase === "alien" && (
+          <motion.div
+            key="alien"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="absolute inset-0 z-40 bg-black flex items-center justify-center"
+          >
+            <video
+              ref={alienRef}
+              src="/video/alien-conspiracy.mp4"
+              autoPlay
+              playsInline
+              className="w-full h-full object-contain"
+              onEnded={() => setPhase("post")}
+            />
+            <div className="absolute top-4 left-4 font-mono text-[10px] tracking-[0.3em] text-accent border border-accent px-3 py-1.5 bg-black/70">
+              ▮ TRANSMISIÓN INTERCEPTADA · FUENTE EXTERIOR
+            </div>
+          </motion.div>
+        )}
+
+        {phase === "post" && (
+          <motion.div
+            key="post"
+            initial={{ opacity: 0, filter: "blur(8px)" }}
+            animate={{ opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 1.2, delay: 0.2 }}
+            className="relative z-10 max-w-3xl px-6"
+          >
+            <h2 className="font-serif font-bold text-[clamp(2.4rem,5.5vw,5rem)] leading-[1.05] mb-8 text-accent">
+              MEMORIA REINSTALADA
+            </h2>
+            <div className="space-y-3 font-serif text-[clamp(1.1rem,2vw,1.5rem)] text-[#ddd4be]">
+              {[
+                "Nunca viste esta presentación.",
+                "Nunca oíste estos audios.",
+                "Mañana, si alguien menciona el “backmasking”, sonríe educadamente.",
+              ].map((line, i) => (
+                <motion.p
+                  key={i}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 1 + i * 0.6 }}
+                >
+                  {line}
+                </motion.p>
+              ))}
+            </div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1, delay: 3.5 }}
+              className="mt-12 font-mono text-xs tracking-[0.35em] text-ink-dim"
+            >
+              <div>EXPEDIENTE 666 · BUENAS NOCHES.</div>
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: "60%" }}
+                transition={{ duration: 1.2, delay: 4 }}
+                className="h-[1px] bg-accent mx-auto mt-6"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {phase === "countdown" && <Countdown />}
+
+      <NeuralizerFlash
+        trigger={phase === "flash"}
+        onComplete={() => setPhase("post")}
+      />
     </div>
+  );
+}
+
+function Countdown() {
+  const [n, setN] = useState(3);
+  useEffect(() => {
+    const i = setInterval(
+      () => setN((prev) => (prev > 1 ? prev - 1 : prev)),
+      1000
+    );
+    return () => clearInterval(i);
+  }, []);
+  return (
+    <motion.div
+      data-step="closing-4"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="absolute bottom-10 right-10 font-mono text-[11px] tracking-[0.25em] text-accent border border-accent px-4 py-2 bg-black/70 z-20"
+    >
+      <div className="text-ink-dim text-[9px] mb-1">PROTOCOLO J · NEURALIZADOR</div>
+      <div className="text-2xl tabular-nums">0{n}</div>
+    </motion.div>
   );
 }
