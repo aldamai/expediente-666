@@ -39,17 +39,35 @@ export default function BeatlesSection() {
         audio={
           <div data-step="beatles-2" className="space-y-3">
             <AudioPlayer
-              url="/audio/revolution9.mp3"
+              url="/audio/turn-me-on.m4a"
               title="REEL A · Revolution № 9"
               subtitle="Fragmento invertido"
               compact
               reverseTranscript={
                 <>
                   &ldquo;Turn me on,{" "}
-                  <span className="text-accent font-bold not-italic">dead man</span>.&rdquo;
+                  <span className="text-accent font-bold not-italic">
+                    dead man
+                  </span>
+                  .&rdquo;
                 </>
               }
             />
+            <div
+              data-step="beatles-3"
+              className="paper-doc p-4 border-l-[6px] border-accent"
+            >
+              <div className="font-mono text-[10px] tracking-[0.25em] text-neutral-500 mb-1.5">
+                FRASE DECODIFICADA AL REVÉS
+              </div>
+              <p className="font-serif text-base italic leading-snug text-paper-ink">
+                &ldquo;Turn me on,{" "}
+                <span className="text-accent font-bold not-italic">
+                  dead man
+                </span>
+                .&rdquo;
+              </p>
+            </div>
             {/* Cassette visual */}
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}

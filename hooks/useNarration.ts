@@ -134,6 +134,19 @@ export default function useNarration({
       audio.onpause = () => setPaused(true);
       audio.onplay = () => setPaused(false);
       audio.onended = () => {
+        // Broadcast that this step finished, so sections (e.g. Closing) can
+        // react in lockstep with the narration instead of using guess-timers.
+        window.dispatchEvent(
+          new CustomEvent("expediente:narration-step-end", {
+            detail: {
+              sectionId: section.id,
+              sectionIndex,
+              step,
+              isLastStep,
+              isLastSection,
+            },
+          })
+        );
         // 1-based step number that just finished
         const interlude = section.interludes?.[step + 1];
         if (interlude) {

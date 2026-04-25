@@ -6,9 +6,8 @@ import NeuralizerFlash from "../NeuralizerFlash";
 import { useDeck } from "@/lib/deckContext";
 
 type Phase =
-  | "intro"
-  | "subline"
-  | "countdown"
+  | "narration"   // headline + paragraphs revealed step by step (no countdown yet)
+  | "countdown"   // last narration step ("Iniciando protocolo J. 3. 2. 1.")
   | "video"
   | "flash"
   | "alien"
@@ -18,9 +17,9 @@ export default function ClosingSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const alienRef = useRef<HTMLVideoElement>(null);
-  const [phase, setPhase] = useState<Phase>("intro");
+  const [phase, setPhase] = useState<Phase>("narration");
   const timersRef = useRef<NodeJS.Timeout[]>([]);
-  const { currentSectionId } = useDeck();
+  const { currentSectionId, narrationStepIndex, narrationStepCount } = useDeck();
   const isActive = currentSectionId === "closing";
 
   const clearTimers = useCallback(() => {
@@ -28,25 +27,13 @@ export default function ClosingSection() {
     timersRef.current = [];
   }, []);
 
-  const runSequence = useCallback(() => {
-    clearTimers();
-    setPhase("intro");
-    timersRef.current.push(
-      setTimeout(() => setPhase("subline"), 500),
-      setTimeout(() => setPhase("countdown"), 4000),
-      setTimeout(() => setPhase("video"), 7000)
-    );
-  }, [clearTimers]);
-
-  // Run the sequence when this section becomes the active one. Reset when we
-  // leave so re-entering replays it cleanly.
+  // Reset visuals when entering / leaving the section.
   useEffect(() => {
     if (isActive) {
-      runSequence();
+      setPhase("narration");
     } else {
       clearTimers();
-      setPhase("intro");
-      // Pause + reset embedded videos
+      setPhase("narration");
       [videoRef.current, alienRef.current].forEach((v) => {
         if (v) {
           v.pause();
@@ -55,20 +42,51 @@ export default function ClosingSection() {
       });
     }
     return () => clearTimers();
-  }, [isActive, runSequence, clearTimers]);
+  }, [isActive, clearTimers]);
 
-  // Re-trigger on Space when this section is active
+  // Drive phase from narration: when we reach the last step (the "Iniciando
+  // protocolo J" line), switch the visual to show the countdown HUD.
+  useEffect(() => {
+    if (!isActive) return;
+    if (phase !== "narration" && phase !== "countdown") return;
+    if (narrationStepCount > 0 && narrationStepIndex >= narrationStepCount - 1) {
+      setPhase("countdown");
+    } else {
+      setPhase("narration");
+    }
+  }, [isActive, narrationStepIndex, narrationStepCount, phase]);
+
+  // When the LAST narration step ends, kick off the MIB video. Listen for
+  // the global step-end event instead of guess-timing it.
+  useEffect(() => {
+    if (!isActive) return;
+    const onStepEnd = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        sectionId: string;
+        isLastStep: boolean;
+      }>).detail;
+      if (detail?.sectionId === "closing" && detail.isLastStep) {
+        setPhase("video");
+      }
+    };
+    window.addEventListener("expediente:narration-step-end", onStepEnd);
+    return () =>
+      window.removeEventListener("expediente:narration-step-end", onStepEnd);
+  }, [isActive]);
+
+  // Re-trigger on Space when active: jump back to the visual narration state
+  // (the actual audio replay is the user's call via NarrationControl).
   useEffect(() => {
     if (!isActive) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Space") {
         e.preventDefault();
-        runSequence();
+        setPhase("video");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isActive, runSequence]);
+  }, [isActive]);
 
   // Play video at the right moment + schedule flash near peak
   useEffect(() => {
@@ -94,7 +112,7 @@ export default function ClosingSection() {
       />
 
       <AnimatePresence mode="wait">
-        {(phase === "intro" || phase === "subline" || phase === "countdown") && (
+        {(phase === "narration" || phase === "countdown") && (
           <motion.div
             key="pre"
             exit={{ opacity: 0 }}
@@ -111,27 +129,29 @@ export default function ClosingSection() {
               Ahora que <span className="text-accent italic">lo sabes</span>…
             </motion.h2>
 
-            {(phase === "subline" || phase === "countdown") && (
-              <>
-                <motion.p
-                  data-step="closing-2"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8 }}
-                  className="font-serif italic text-[clamp(1.4rem,2.6vw,2rem)] leading-snug max-w-[42ch] mx-auto text-[#ddd4be] mt-6"
-                >
-                  Lo bueno: en 5 segundos, no te vas a acordar de nada.
-                </motion.p>
-                <motion.p
-                  data-step="closing-3"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.6 }}
-                  className="font-mono text-[12px] tracking-[0.2em] uppercase text-ink-dim mt-6"
-                >
-                  Spotify · Apple Music · TikTok — solo que ahora a escala.
-                </motion.p>
-              </>
+            {narrationStepIndex >= 1 && (
+              <motion.p
+                data-step="closing-2"
+                key="closing-2"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8 }}
+                className="font-serif italic text-[clamp(1.4rem,2.6vw,2rem)] leading-snug max-w-[42ch] mx-auto text-[#ddd4be] mt-6"
+              >
+                Lo bueno: en 5 segundos, no te vas a acordar de nada.
+              </motion.p>
+            )}
+            {narrationStepIndex >= 2 && (
+              <motion.p
+                data-step="closing-3"
+                key="closing-3"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8 }}
+                className="font-mono text-[12px] tracking-[0.2em] uppercase text-ink-dim mt-6"
+              >
+                Spotify · Apple Music · TikTok — solo que ahora a escala.
+              </motion.p>
             )}
           </motion.div>
         )}

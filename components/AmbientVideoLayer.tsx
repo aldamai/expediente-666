@@ -6,7 +6,7 @@ interface AmbientVideoLayerProps {
   src: string;
   active: boolean;
   opacity?: number;
-  blendMode?: "screen" | "overlay" | "lighten";
+  blendMode?: "screen" | "overlay" | "lighten" | "normal";
 }
 
 export default function AmbientVideoLayer({
@@ -27,12 +27,16 @@ export default function AmbientVideoLayer({
     return () => m.removeEventListener("change", onChange);
   }, []);
 
+  // Reload + autoplay when the source changes (per-section swap)
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (active && !reduced) v.play().catch(() => {});
-    // Don't pause when inactive — easier to just hide via opacity transition.
-  }, [active, reduced]);
+    v.muted = true;
+    v.load();
+    if (active && !reduced) {
+      v.play().catch(() => {});
+    }
+  }, [src, active, reduced]);
 
   if (reduced) return null;
 
@@ -43,10 +47,11 @@ export default function AmbientVideoLayer({
       style={{
         zIndex: 1,
         opacity: active ? opacity : 0,
-        mixBlendMode: blendMode,
+        mixBlendMode: blendMode === "normal" ? "normal" : blendMode,
       }}
     >
       <video
+        key={src}
         ref={ref}
         src={src}
         autoPlay

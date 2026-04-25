@@ -15,6 +15,7 @@ export default function StairwaySection() {
       <CaseFile
         caseNumber="02"
         dataStepBase="stairway"
+        dataStepHook="stairway-2"
         year="1971"
         artist="Led Zeppelin · Stairway to Heaven"
         title="Un DJ cristiano, un satélite y una corte."
@@ -30,10 +31,10 @@ export default function StairwaySection() {
           </span>
         }
         audio={
-          <figure
-            data-step="stairway-2"
-            className="border border-accent/40 bg-black/70 backdrop-blur-sm"
-          >
+          <figure className="border border-accent/40 bg-black/70 backdrop-blur-sm">
+            {/* No data-step here: during stairway-2.mp3 ("vamos a escucharlo")
+                we want the spotlight to STAY on the title. The video plays as
+                an interlude AFTER stairway-2 ends. */}
             <figcaption className="flex items-baseline justify-between gap-4 px-3 py-2 border-b border-accent/30 font-mono text-[10px] tracking-[0.25em] uppercase">
               <span className="text-accent">EXHIBIT B · &quot;If there&apos;s a bustle…&quot;</span>
               <span className="text-ink-dim hidden md:inline">Reproducción invertida</span>

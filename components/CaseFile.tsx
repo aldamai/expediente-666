@@ -19,6 +19,8 @@ interface CaseFileProps {
   bgClass?: string;
   /** Adds data-step="{dataStepBase}-1" to the title — for narration spotlight. */
   dataStepBase?: string;
+  /** Optional explicit data-step for the hook paragraph. */
+  dataStepHook?: string;
 }
 
 const LAYER_LABELS = [
@@ -41,6 +43,7 @@ export default function CaseFile({
   meme,
   bgClass,
   dataStepBase,
+  dataStepHook,
 }: CaseFileProps) {
   return (
     <div className={cn("w-full max-w-6xl", bgClass)}>
@@ -64,7 +67,10 @@ export default function CaseFile({
       </Reveal>
 
       <Reveal delay={300}>
-        <div className="font-serif italic text-lg md:text-xl text-ink-dim mb-8 max-w-[60ch] leading-snug">
+        <div
+          {...(dataStepHook ? { "data-step": dataStepHook } : {})}
+          className="font-serif italic text-lg md:text-xl text-ink-dim mb-8 max-w-[60ch] leading-snug"
+        >
           {hook}
         </div>
       </Reveal>

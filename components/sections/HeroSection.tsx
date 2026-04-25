@@ -7,9 +7,17 @@ import Typewriter from "../Typewriter";
 import { useDeck } from "@/lib/deckContext";
 
 export default function HeroSection() {
-  const [done, setDone] = useState(false);
-  const { started } = useDeck();
-  const handleScannerComplete = useCallback(() => setDone(true), []);
+  const [scannerDone, setScannerDone] = useState(false);
+  const { started, currentSectionId, narrationStepIndex } = useDeck();
+  const handleScannerComplete = useCallback(() => setScannerDone(true), []);
+
+  // Reveal the headline once the scanner finishes OR the narration has
+  // reached step 3 ("Sesenta y nueve por ciento de ellas mienten"), whichever
+  // happens first — so the spotlight has an element to highlight + scroll to.
+  const isHero = currentSectionId === "hero";
+  const showHeadline =
+    scannerDone || (isHero && narrationStepIndex >= 2);
+  const showSubtitle = isHero && narrationStepIndex >= 3;
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -40,21 +48,30 @@ export default function HeroSection() {
           Archivos independientes · Investigación global
         </motion.p>
 
-        <div data-step="hero-1" data-step-alias="hero-2">
-          <AIScannerHUD
-            onComplete={handleScannerComplete}
-            autoStart={started}
-          />
-        </div>
-
-        <AnimatePresence>
-          {done && (
+        <AnimatePresence mode="wait">
+          {!showHeadline ? (
+            <motion.div
+              key="hero-scanner"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.5 }}
+              data-step="hero-1"
+              data-step-alias="hero-2"
+              className="w-full flex justify-center"
+            >
+              <AIScannerHUD
+                onComplete={handleScannerComplete}
+                autoStart={started}
+              />
+            </motion.div>
+          ) : (
             <motion.div
               key="hero-headline"
               initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ duration: 1, delay: 0.4 }}
-              className="text-center mt-8"
+              transition={{ duration: 0.8, delay: 0.1 }}
+              className="text-center"
             >
               <h1
                 data-step="hero-3"
@@ -63,16 +80,18 @@ export default function HeroSection() {
                 <span className="block">312,847 canciones.</span>
                 <span className="block text-accent italic">69.3% mienten.</span>
               </h1>
-              <p
-                data-step="hero-4"
-                className="mt-6 font-serif italic text-lg md:text-xl text-ink-dim max-w-[55ch] mx-auto"
-              >
-                <Typewriter
-                  text="Quieres creer que es coincidencia."
-                  delay={1000}
-                  speed={32}
-                />
-              </p>
+              {showSubtitle && (
+                <p
+                  data-step="hero-4"
+                  className="mt-6 font-serif italic text-lg md:text-xl text-ink-dim max-w-[55ch] mx-auto"
+                >
+                  <Typewriter
+                    text="Quieres creer que es coincidencia."
+                    delay={400}
+                    speed={32}
+                  />
+                </p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

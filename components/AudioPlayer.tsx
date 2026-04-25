@@ -51,16 +51,26 @@ export default function AudioPlayer({
   const showRevTranscript = playingRev || pausedRev;
 
   const handleFwd = async () => {
-    if (playingFwd) pause();
-    else if (pausedFwd) await resume();
-    else await play({ url, direction: "fwd" });
+    try {
+      if (playingFwd) pause();
+      else if (pausedFwd) await resume();
+      else await play({ url, direction: "fwd" });
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn("[audio] fwd action failed:", err);
+    }
     setTick((t) => t + 1);
   };
 
   const handleRev = async () => {
-    if (playingRev) pause();
-    else if (pausedRev) await resume();
-    else await play({ url, direction: "rev" });
+    try {
+      if (playingRev) pause();
+      else if (pausedRev) await resume();
+      else await play({ url, direction: "rev" });
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn("[audio] rev action failed:", err);
+    }
     setTick((t) => t + 1);
   };
 
@@ -75,12 +85,24 @@ export default function AudioPlayer({
 
   // Listen for narration interludes targeting this player.
   useEffect(() => {
-    const onStart = (e: Event) => {
+    const onStart = async (e: Event) => {
       const detail = (e as CustomEvent<{ url: string; direction: Direction }>).detail;
       if (!detail || detail.url !== url) return;
       interludeActiveRef.current = true;
-      play({ url, direction: detail.direction });
-      setTick((t) => t + 1);
+      try {
+        await play({ url, direction: detail.direction });
+        setTick((t) => t + 1);
+      } catch (err) {
+        // Audio context creation / play() blocked (e.g. fullscreen + stale
+        // gesture). Don't let it bubble — release the interlude so narration
+        // keeps moving and the deck doesn't stall.
+        // eslint-disable-next-line no-console
+        console.warn("[interlude] play failed:", err);
+        interludeActiveRef.current = false;
+        window.dispatchEvent(
+          new CustomEvent("expediente:interlude-end", { detail: { url } })
+        );
+      }
     };
     window.addEventListener("expediente:interlude-start", onStart);
     return () =>

@@ -29,7 +29,6 @@ export default function FullscreenVideo({
 
   const playFullscreen = useCallback(async () => {
     const v = videoRef.current;
-    const wrap = wrapRef.current;
     if (!v) return;
     setShowCta(false);
     try {
@@ -38,12 +37,12 @@ export default function FullscreenVideo({
     } catch {
       /* autoplay blocked — user already clicked, should be fine */
     }
-    // Request fullscreen on the wrapper so our overlays stay inside.
-    const target = wrap || v;
+    // Request fullscreen on the WHOLE PAGE so when the clip ends we stay in
+    // fullscreen and the rest of the deck (transcript, next sections) is
+    // visible. User exits with ESC.
+    const target = document.documentElement;
     const req =
-      (target as HTMLElement & {
-        webkitRequestFullscreen?: () => Promise<void>;
-      }).requestFullscreen ||
+      target.requestFullscreen ||
       (target as HTMLElement & {
         webkitRequestFullscreen?: () => Promise<void>;
       }).webkitRequestFullscreen;
@@ -59,9 +58,8 @@ export default function FullscreenVideo({
   const interludeActiveRef = useRef(false);
 
   const handleEnded = useCallback(() => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    // Keep fullscreen on intentionally — user exits with ESC. The next
+    // narration step will appear within the fullscreened wrapper.
     setShowCta(true);
     if (interludeActiveRef.current) {
       interludeActiveRef.current = false;

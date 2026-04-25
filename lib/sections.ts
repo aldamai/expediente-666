@@ -39,8 +39,14 @@ export interface SectionMeta {
   narratorBlend?: "screen" | "normal";
   /** Fit mode: 'cover' crops to fill (default), 'contain' fits whole frame. */
   narratorFit?: "cover" | "contain";
-  /** If true, ambient Matrix video layer is hidden in this section. */
+  /** If true, ambient background video layer is hidden in this section. */
   hideAmbient?: boolean;
+  /** Override the ambient background video for this section. */
+  ambientVideo?: string;
+  /** Opacity for the ambient layer (0-1). Default 0.18. */
+  ambientOpacity?: number;
+  /** Blend mode for ambient. 'screen' clears black bg (default), 'normal' for opaque footage. */
+  ambientBlend?: "screen" | "normal";
 }
 
 export const SECTIONS: SectionMeta[] = [
@@ -49,9 +55,12 @@ export const SECTIONS: SectionMeta[] = [
     number: "00",
     title: "Transmisión",
     time: 30,
-    // Using existing single file. Once hero-1..hero-4 are recorded,
-    // swap to: audios: ["/audio/hero-1.mp3", ..., "/audio/hero-4.mp3"]
-    audio: "/audio/00.mp3",
+    audios: [
+      "/audio/hero-1.mp3",
+      "/audio/hero-2.mp3",
+      "/audio/hero-3.mp3",
+      "/audio/hero-4.mp3",
+    ],
     narratorCaption:
       "Lo que estás por ver fue confirmado. La pregunta es: ¿lo recordarás?",
   },
@@ -83,12 +92,15 @@ export const SECTIONS: SectionMeta[] = [
       "/audio/beatles-6.mp3",
     ],
     interludes: {
-      // After step 3 narration ends, play Revolution 9 reversed,
-      // then narration continues with step 4.
-      3: { url: "/audio/revolution9.mp3", direction: "rev" },
+      // After step 3 narration ends, autoplay the reversed Revolution № 9
+      // sample. Narration continues with step 4 when it finishes.
+      3: { url: "/audio/turn-me-on.m4a", direction: "fwd" },
     },
     narratorCaption:
       "1968. El virus deja el ocultismo y entra al pop. La portada lo grita.",
+    narratorVideo: "/video/v-for-vendetta.mp4",
+    narratorBlend: "normal",
+    narratorFit: "contain",
   },
   {
     id: "stairway",
@@ -104,9 +116,9 @@ export const SECTIONS: SectionMeta[] = [
       "/audio/stairway-6.mp3",
     ],
     interludes: {
-      // After step 3 narration ends, autoplay the Stairway reverse video
-      // at 1.5x speed. Step 4 plays after it finishes.
-      3: { url: "/video/stairway-backwards.mp4", rate: 1.5 },
+      // After step 2 narration ends ("...vamos a escucharlo"), autoplay
+      // the Stairway reverse video at 1.5x. Step 3 plays after it finishes.
+      2: { url: "/video/stairway-backwards.mp4", rate: 1.5 },
     },
     narratorCaption:
       "El caso más documentado. Y la corte nunca dijo que no fuera real.",
@@ -134,6 +146,9 @@ export const SECTIONS: SectionMeta[] = [
     },
     narratorCaption:
       "Una iglesia disfrazada de hotel. La canción lo confiesa al revés.",
+    narratorVideo: "/video/elmo-robin-williams.mp4",
+    narratorBlend: "normal",
+    narratorFit: "contain",
   },
   {
     id: "proof",
@@ -166,9 +181,15 @@ export const SECTIONS: SectionMeta[] = [
       "/audio/mkultra-5.mp3",
       "/audio/mkultra-6.mp3",
     ],
-    hideAmbient: true,
+    // Override ambient: use Clockwork Orange Ludovico clip instead of Matrix.
+    ambientVideo: "/video/clockwork-orange-ludovico.mp4",
+    ambientOpacity: 1,
+    ambientBlend: "normal",
     narratorCaption:
       "La CIA admitió tener la tecnología. La industria nunca dijo que no la copió.",
+    narratorVideo: "/video/jfk-oval-office.mp4",
+    narratorBlend: "normal",
+    narratorFit: "contain",
   },
   {
     id: "agreement",

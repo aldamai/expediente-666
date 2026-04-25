@@ -39,11 +39,20 @@ export default function useAudioEngine() {
 
   const getCtx = useCallback(() => {
     if (!ctxRef.current) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      ctxRef.current = new AC();
+      try {
+        const AC =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        ctxRef.current = new AC();
+      } catch (err) {
+        // Some browsers block AudioContext creation in restrictive contexts
+        // (fullscreen quirks, autoplay policies). Re-throw a tagged error so
+        // callers can decide how to recover.
+        // eslint-disable-next-line no-console
+        console.warn("[audio] AudioContext creation failed:", err);
+        throw err;
+      }
     }
     return ctxRef.current;
   }, []);
@@ -93,8 +102,15 @@ export default function useAudioEngine() {
 
   const play = useCallback(
     async ({ url, direction, offset = 0 }: PlayArgs) => {
-      const ctx = getCtx();
-      if (ctx.state === "suspended") await ctx.resume();
+      let ctx: AudioContext;
+      try {
+        ctx = getCtx();
+        if (ctx.state === "suspended") await ctx.resume();
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.warn("[audio] play() ctx unavailable:", err);
+        return;
+      }
       teardownSource();
       pausedRef.current = null;
       setPausedKey(null);

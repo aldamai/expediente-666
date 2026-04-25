@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SECTIONS } from "@/lib/sections";
+import { getAllAssets } from "@/lib/assets";
 import { DeckContext } from "@/lib/deckContext";
 import useKeyboardNav from "@/hooks/useKeyboardNav";
 import useNarration from "@/hooks/useNarration";
+import usePrefetch from "@/hooks/usePrefetch";
 import TopBar from "./TopBar";
 import DotNav from "./DotNav";
 import HelpHint from "./HelpHint";
@@ -42,6 +44,11 @@ export default function Deck() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [started, setStarted] = useState(false);
 
+  // Warm the browser cache for every audio/video/image the deck will reach
+  // before the user clicks Iniciar — no buffering hiccups during the show.
+  const assets = useMemo(() => getAllAssets(), []);
+  const prefetch = usePrefetch(assets);
+
   const goTo = useCallback(
     (idx: number, behavior: ScrollBehavior = "smooth") => {
       const clamped = Math.max(0, Math.min(SECTIONS.length - 1, idx));
@@ -54,7 +61,13 @@ export default function Deck() {
   );
 
   const advance = useCallback(() => {
-    goTo(currentIndex + 1);
+    const next = currentIndex + 1;
+    if (next >= SECTIONS.length) return;
+    // Optimistically update currentIndex so useNarration starts the next
+    // section's audio even if the IntersectionObserver lags after smooth
+    // scroll (especially with proximity scroll-snap).
+    setCurrentIndex(next);
+    goTo(next);
   }, [currentIndex, goTo]);
 
   useKeyboardNav({
@@ -138,11 +151,19 @@ export default function Deck() {
   }, [currentSection.id]);
 
   return (
-    <DeckContext.Provider value={{ started, currentSectionId: currentSection.id }}>
+    <DeckContext.Provider
+      value={{
+        started,
+        currentSectionId: currentSection.id,
+        narrationStepIndex: narration.stepIndex,
+        narrationStepCount: narration.stepCount,
+      }}
+    >
       <AmbientVideoLayer
-        src="/video/matrix-open-matte.mp4"
+        src={currentSection.ambientVideo || "/video/matrix-open-matte.mp4"}
         active={ambientActive}
-        opacity={0.18}
+        opacity={currentSection.ambientOpacity ?? 0.18}
+        blendMode={currentSection.ambientBlend || "screen"}
       />
 
       <TopBar currentIndex={currentIndex} total={SECTIONS.length} />
@@ -196,7 +217,13 @@ export default function Deck() {
         ))}
       </main>
 
-      <StartOverlay show={!started} onStart={handleStart} />
+      <StartOverlay
+        show={!started}
+        onStart={handleStart}
+        prefetchLoaded={prefetch.loaded}
+        prefetchTotal={prefetch.total}
+        prefetchReady={prefetch.ready}
+      />
     </DeckContext.Provider>
   );
 }
@@ -204,10 +231,20 @@ export default function Deck() {
 function StartOverlay({
   show,
   onStart,
+  prefetchLoaded,
+  prefetchTotal,
+  prefetchReady,
 }: {
   show: boolean;
   onStart: () => void;
+  prefetchLoaded: number;
+  prefetchTotal: number;
+  prefetchReady: boolean;
 }) {
+  const pct = prefetchTotal > 0
+    ? Math.min(100, (prefetchLoaded / prefetchTotal) * 100)
+    : 100;
+
   return (
     <AnimatePresence>
       {show && (
@@ -229,17 +266,41 @@ function StartOverlay({
             <h1 className="font-serif text-[clamp(2rem,4vw,3.4rem)] leading-tight mb-4 text-ink">
               Una transmisión interceptada.
             </h1>
-            <p className="font-serif italic text-base md:text-lg text-ink-dim mb-8 leading-snug">
+            <p className="font-serif italic text-base md:text-lg text-ink-dim mb-6 leading-snug">
               9 minutos. Audio en vivo. Avanza solo.
               <br />
               Pon el sonido al máximo.
             </p>
+
+            {/* Prefetch progress */}
+            <div className="mb-6 mx-auto max-w-[360px]">
+              <div className="flex items-baseline justify-between font-mono text-[10px] tracking-[0.2em] text-ink-dim mb-1.5 uppercase">
+                <span>{prefetchReady ? "archivos listos" : "precargando archivos"}</span>
+                <span className="text-accent tabular-nums">
+                  {prefetchLoaded} / {prefetchTotal}
+                </span>
+              </div>
+              <div className="h-[3px] bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-accent transition-[width] duration-200"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+
             <button
               onClick={onStart}
-              className="group inline-flex items-center gap-3 border-2 border-accent px-8 py-4 font-mono text-[12px] tracking-[0.4em] uppercase text-accent hover:bg-accent hover:text-black transition-colors animate-pulse-red"
+              disabled={!prefetchReady}
+              className={`group inline-flex items-center gap-3 border-2 px-8 py-4 font-mono text-[12px] tracking-[0.4em] uppercase transition-colors ${
+                prefetchReady
+                  ? "border-accent text-accent hover:bg-accent hover:text-black animate-pulse-red"
+                  : "border-ink-dim/40 text-ink-dim/60 cursor-not-allowed"
+              }`}
             >
               <span aria-hidden>▶</span>
-              <span>Iniciar expediente</span>
+              <span>
+                {prefetchReady ? "Iniciar expediente" : "Cargando…"}
+              </span>
             </button>
             <p className="mt-8 font-mono text-[10px] tracking-[0.25em] text-ink-dim/70">
               ↑↓ Avanzar manualmente · Space pausar · Esc reiniciar
